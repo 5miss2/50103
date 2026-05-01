@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}上传文档 - 企业文档管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.list') }}">文档列表</a></li>
+                    <li class="breadcrumb-item active">上传文档</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h5 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-cloud-upload"></i> 上传新文档
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('documents.upload') }}" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="file" class="form-label">选择文件 *</label>
+                            <input type="file" class="form-control form-control-lg" id="file" name="file" required>
+                            <div class="form-text">
+                                支持的格式: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, JPG, PNG, GIF, BMP
+                                <br>最大文件大小: 100MB
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="title" class="form-label">文档标题 *</label>
+                            <input type="text" class="form-control" id="title" name="title" 
+                                   placeholder="请输入文档标题" required>
+                            <div class="form-text">如果留空，将使用文件名作为标题</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">文档描述</label>
+                            <textarea class="form-control" id="description" name="description" 
+                                      rows="4" placeholder="请输入文档描述..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="category_id" class="form-label">所属分类</label>
+                                <select class="form-select" id="category_id" name="category_id">
+                                    <option value="">请选择分类</option>
+                                    {% for cat in categories %}
+                                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="department_id" class="form-label">所属部门</label>
+                                <select class="form-select" id="department_id" name="department_id">
+                                    <option value="">请选择部门</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}" 
+                                            {% if current_user.department_id == dept.id %}selected{% endif %}>
+                                        {{ dept.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tags" class="form-label">标签</label>
+                            <input type="text" class="form-control" id="tags" name="tags" 
+                                   placeholder="请输入标签，多个标签用逗号分隔">
+                            <div class="form-text">例如：技术文档, 内部资料, 参考资料</div>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="is_public" name="is_public">
+                            <label class="form-check-label" for="is_public">
+                                设置为公开文档（所有用户可见）
+                            </label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-cloud-upload"></i> 上传文档
+                            </button>
+                            <a href="{{ url_for('documents.list') }}" class="btn btn-outline-secondary">
+                                取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

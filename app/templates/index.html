@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 企业文档管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h3 class="mb-4">
+                <i class="bi bi-speedometer2"></i> 仪表盘
+            </h3>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                文档总数
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_documents }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-file-earmark-text fs-1 text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                用户总数
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_users }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-people fs-1 text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                借阅申请
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_borrow_requests }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-handbag fs-1 text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                待审批
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-clock fs-1 text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-clock-history"></i> 最近上传文档
+                    </h6>
+                    <a href="{{ url_for('documents.list') }}" class="btn btn-sm btn-outline-primary">
+                        查看全部
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if recent_documents %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>文档名称</th>
+                                    <th>上传者</th>
+                                    <th>上传时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for doc in recent_documents %}
+                                <tr>
+                                    <td>
+                                        <i class="bi bi-file-earmark-{{ doc.file_type if doc.file_type in ['pdf', 'word', 'excel', 'ppt', 'image', 'text'] else 'text' }} me-2"></i>
+                                        {{ doc.title }}
+                                    </td>
+                                    <td>{{ doc.owner.full_name or doc.owner.username }}</td>
+                                    <td>{{ doc.created_at.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('documents.detail', document_id=doc.id) }}" class="btn btn-sm btn-outline-primary">
+                                            查看
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted py-4">暂无文档</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-person-fill"></i> 我的文档
+                    </h6>
+                    <a href="{{ url_for('documents.upload') }}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-plus"></i> 上传文档
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if my_documents %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>文档名称</th>
+                                    <th>版本</th>
+                                    <th>浏览</th>
+                                    <th>下载</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for doc in my_documents %}
+                                <tr>
+                                    <td>
+                                        <i class="bi bi-file-earmark-{{ doc.file_type if doc.file_type in ['pdf', 'word', 'excel', 'ppt', 'image', 'text'] else 'text' }} me-2"></i>
+                                        {{ doc.title }}
+                                    </td>
+                                    <td>v{{ doc.current_version }}</td>
+                                    <td>{{ doc.view_count }}</td>
+                                    <td>{{ doc.download_count }}</td>
+                                    <td>
+                                        <a href="{{ url_for('documents.detail', document_id=doc.id) }}" class="btn btn-sm btn-outline-primary">
+                                            查看
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted py-4">
+                        您还没有上传文档
+                        <br><br>
+                        <a href="{{ url_for('documents.upload') }}" class="btn btn-primary">
+                            <i class="bi bi-cloud-upload"></i> 上传第一个文档
+                        </a>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if pending_approvals %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 待审批的借阅申请
+                    </h6>
+                    <a href="{{ url_for('borrow.pending_approvals') }}" class="btn btn-sm btn-outline-warning">
+                        查看全部
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>申请编号</th>
+                                    <th>文档名称</th>
+                                    <th>申请人</th>
+                                    <th>借阅类型</th>
+                                    <th>申请时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in pending_approvals %}
+                                <tr>
+                                    <td>#{{ req.id }}</td>
+                                    <td>{{ req.document.title }}</td>
+                                    <td>{{ req.requester.full_name or req.requester.username }}</td>
+                                    <td>
+                                        {% if req.borrow_type == 'view' %}
+                                        <span class="badge bg-info">查看</span>
+                                        {% elif req.borrow_type == 'download' %}
+                                        <span class="badge bg-primary">下载</span>
+                                        {% elif req.borrow_type == 'edit' %}
+                                        <span class="badge bg-warning">编辑</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('borrow.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">
+                                            审批
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if my_borrow_requests %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-file-earmark-check"></i> 我的借阅申请
+                    </h6>
+                    <a href="{{ url_for('borrow.my_requests') }}" class="btn btn-sm btn-outline-primary">
+                        查看全部
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>申请编号</th>
+                                    <th>文档名称</th>
+                                    <th>借阅类型</th>
+                                    <th>状态</th>
+                                    <th>申请时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in my_borrow_requests %}
+                                <tr>
+                                    <td>#{{ req.id }}</td>
+                                    <td>{{ req.document.title }}</td>
+                                    <td>
+                                        {% if req.borrow_type == 'view' %}
+                                        <span class="badge bg-info">查看</span>
+                                        {% elif req.borrow_type == 'download' %}
+                                        <span class="badge bg-primary">下载</span>
+                                        {% elif req.borrow_type == 'edit' %}
+                                        <span class="badge bg-warning">编辑</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if req.status == 'pending' %}
+                                        <span class="badge bg-warning">待审批</span>
+                                        {% elif req.status == 'approved' %}
+                                        <span class="badge bg-success">已批准</span>
+                                        {% elif req.status == 'rejected' %}
+                                        <span class="badge bg-danger">已拒绝</span>
+                                        {% elif req.status == 'returned' %}
+                                        <span class="badge bg-secondary">已归还</span>
+                                        {% elif req.status == 'cancelled' %}
+                                        <span class="badge bg-light text-dark">已取消</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('borrow.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">
+                                            查看
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

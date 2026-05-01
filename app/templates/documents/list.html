@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}文档列表 - 企业文档管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3>
+                    <i class="bi bi-file-earmark-text"></i> 文档列表
+                </h3>
+                <a href="{{ url_for('documents.upload') }}" class="btn btn-primary">
+                    <i class="bi bi-cloud-upload"></i> 上传文档
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('documents.list') }}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" name="search" placeholder="搜索文档..." 
+                               value="{{ search if search else '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" name="category_id">
+                            <option value="">所有分类</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if current_category == cat.id %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" name="sort_by">
+                            <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>按上传时间</option>
+                            <option value="title" {% if sort_by == 'title' %}selected{% endif %}>按标题</option>
+                            <option value="view_count" {% if sort_by == 'view_count' %}selected{% endif %}>按浏览量</option>
+                            <option value="download_count" {% if sort_by == 'download_count' %}selected{% endif %}>按下载量</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" name="sort_order">
+                            <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>降序</option>
+                            <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>升序</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="bi bi-search"></i> 搜索
+                        </button>
+                        <a href="{{ url_for('documents.list') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> 重置
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-body">
+            {% if pagination.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>文档名称</th>
+                            <th>文件类型</th>
+                            <th>分类</th>
+                            <th>上传者</th>
+                            <th>版本</th>
+                            <th>大小</th>
+                            <th>浏览</th>
+                            <th>下载</th>
+                            <th>上传时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in pagination.items %}
+                        <tr>
+                            <td>
+                                <i class="bi bi-file-earmark-{{ doc.file_type if doc.file_type in ['pdf', 'word', 'excel', 'ppt', 'image', 'text'] else 'text' }} me-2 file-{{ doc.file_type }}"></i>
+                                <a href="{{ url_for('documents.detail', document_id=doc.id) }}">{{ doc.title }}</a>
+                                {% if doc.is_public %}
+                                <span class="badge bg-info ms-1">公开</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ doc.file_type|upper }}</span>
+                            </td>
+                            <td>{{ doc.category.name if doc.category else '-' }}</td>
+                            <td>{{ doc.owner.full_name or doc.owner.username }}</td>
+                            <td>v{{ doc.current_version }}</td>
+                            <td>{{ doc.file_size|filesizeformat }}</td>
+                            <td>{{ doc.view_count }}</td>
+                            <td>{{ doc.download_count }}</td>
+                            <td>{{ doc.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('documents.detail', document_id=doc.id) }}" 
+                                       class="btn btn-sm btn-outline-primary" title="查看详情">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if doc.can_edit(current_user) %}
+                                    <a href="{{ url_for('documents.edit', document_id=doc.id) }}" 
+                                       class="btn btn-sm btn-outline-warning" title="编辑">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{{ url_for('documents.download', document_id=doc.id) }}" 
+                                       class="btn btn-sm btn-outline-success" title="下载">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <a href="{{ url_for('borrow.create', document_id=doc.id) }}" 
+                                       class="btn btn-sm btn-outline-info" title="借阅申请">
+                                        <i class="bi bi-handbag"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('documents.list', page=pagination.prev_num, search=search, category_id=current_category, sort_by=sort_by, sort_order=sort_order) }}">
+                            上一页
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">上一页</span>
+                    </li>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                    {% if page_num == pagination.page %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_num }}</span>
+                    </li>
+                    {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('documents.list', page=page_num, search=search, category_id=current_category, sort_by=sort_by, sort_order=sort_order) }}">
+                            {{ page_num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('documents.list', page=pagination.next_num, search=search, category_id=current_category, sort_by=sort_by, sort_order=sort_order) }}">
+                            下一页
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">下一页</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-folder-x text-muted" style="font-size: 4rem;"></i>
+                <h4 class="mt-3 text-muted">暂无文档</h4>
+                <p class="text-muted">没有找到符合条件的文档</p>
+                <a href="{{ url_for('documents.upload') }}" class="btn btn-primary mt-2">
+                    <i class="bi bi-cloud-upload"></i> 上传文档
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

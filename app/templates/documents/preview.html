@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ document.title }} - 在线预览{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.list') }}">文档列表</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.title }}</a></li>
+                    <li class="breadcrumb-item active">在线预览</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <div>
+                <h5 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-file-earmark-{{ document.file_type if document.file_type in ['pdf', 'word', 'excel', 'ppt', 'image', 'text'] else 'text' }} me-2"></i>
+                    {{ document.title }}
+                </h5>
+                <small class="text-muted">
+                    文件类型: {{ document.file_type|upper }} | 
+                    文件大小: {{ document.file_size|filesizeformat }} | 
+                    当前版本: v{{ document.current_version }}
+                </small>
+            </div>
+            <div class="btn-group">
+                <a href="{{ url_for('documents.detail', document_id=document.id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> 返回详情
+                </a>
+                <a href="{{ url_for('documents.download', document_id=document.id) }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download"></i> 下载
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% set file_ext = document.get_file_extension() %}
+            
+            {% if file_ext in ['jpg', 'jpeg', 'png', 'gif', 'bmp'] %}
+            <div class="text-center p-4" style="background-color: #f8f9fa; min-height: 600px;">
+                <img src="{{ url_for('documents.preview_content', document_id=document.id) }}" 
+                     class="img-fluid" 
+                     style="max-height: 80vh; max-width: 100%;"
+                     alt="{{ document.title }}">
+            </div>
+            
+            {% elif file_ext == 'txt' %}
+            <div class="p-4" style="min-height: 600px;">
+                <iframe src="{{ url_for('documents.preview_content', document_id=document.id) }}" 
+                        style="width: 100%; height: 600px; border: none;"
+                        title="文本预览"></iframe>
+            </div>
+            
+            {% elif file_ext == 'pdf' %}
+            <div class="p-4" style="min-height: 600px;">
+                <iframe src="{{ url_for('documents.preview_content', document_id=document.id) }}" 
+                        style="width: 100%; height: 80vh; border: none;"
+                        title="PDF预览"></iframe>
+            </div>
+            
+            {% else %}
+            <div class="text-center p-5" style="min-height: 600px;">
+                <i class="bi bi-file-earmark-{{ document.file_type if document.file_type in ['word', 'excel', 'ppt'] else 'text' }} text-muted" 
+                   style="font-size: 8rem;"></i>
+                <h4 class="mt-4 text-muted">暂不支持在线预览</h4>
+                <p class="text-muted mt-2">
+                    {{ document.file_type|upper }} 文件暂不支持在线预览，请下载后查看。
+                </p>
+                <div class="mt-4">
+                    <a href="{{ url_for('documents.download', document_id=document.id) }}" class="btn btn-primary">
+                        <i class="bi bi-download"></i> 下载文档
+                    </a>
+                    <a href="{{ url_for('documents.detail', document_id=document.id) }}" class="btn btn-outline-secondary ms-2">
+                        <i class="bi bi-arrow-left"></i> 返回详情
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
