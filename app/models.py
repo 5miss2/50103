@@ -94,10 +94,42 @@ class User(UserMixin, db.Model):
     def has_permission(self, permission_name):
         if not self.role:
             return False
-        for rp in self.role.permissions:
-            if rp.permission.name == permission_name:
-                return True
-        return False
+        
+        from app.models import RolePermission, Permission
+        
+        result = db.session.query(Permission).join(
+            RolePermission,
+            RolePermission.permission_id == Permission.id
+        ).filter(
+            RolePermission.role_id == self.role_id,
+            Permission.name == permission_name
+        ).first()
+        
+        return result is not None
+    
+    def get_all_permissions(self):
+        if not self.role:
+            return []
+        
+        from app.models import RolePermission, Permission
+        
+        permissions = db.session.query(Permission).join(
+            RolePermission,
+            RolePermission.permission_id == Permission.id
+        ).filter(
+            RolePermission.role_id == self.role_id
+        ).all()
+        
+        return [p.name for p in permissions]
+    
+    def is_admin(self):
+        return self.role and self.role.name == 'admin'
+    
+    def is_approver(self):
+        return self.role and self.role.name in ['admin', 'approver']
+    
+    def is_department_admin(self):
+        return self.role and self.role.name in ['admin', 'approver', 'department_admin']
     
     def __repr__(self):
         return f'<User {self.username}>'
@@ -151,23 +183,54 @@ class Document(db.Model):
         return self.file_name.split('.')[-1].lower() if '.' in self.file_name else ''
     
     def can_view(self, user):
+        if not user.is_authenticated:
+            return False
+        
         if self.is_public:
             return True
+        
         if user.id == self.owner_id:
             return True
-        if user.role and user.role.name in ['admin', 'approver']:
+        
+        if user.is_approver():
             return True
-        if user.department_id == self.department_id and user.role and user.role.name == 'department_admin':
+        
+        if user.department_id == self.department_id and user.is_department_admin():
             return True
+        
+        if user.has_permission('view_all_documents'):
+            return True
+        
         return False
     
     def can_edit(self, user):
+        if not user.is_authenticated:
+            return False
+        
         if user.id == self.owner_id:
             return True
-        if user.role and user.role.name in ['admin', 'approver']:
+        
+        if user.is_approver():
             return True
-        if user.department_id == self.department_id and user.role and user.role.name == 'department_admin':
+        
+        if user.department_id == self.department_id and user.is_department_admin():
             return True
+        
+        if user.has_permission('edit_documents'):
+            return True
+        
+        return False
+    
+    def can_download(self, user):
+        if not user.is_authenticated:
+            return False
+        
+        if self.can_view(user):
+            return True
+        
+        if user.has_permission('download_documents'):
+            return True
+        
         return False
     
     def __repr__(self):

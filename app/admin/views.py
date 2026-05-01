@@ -2,6 +2,7 @@ from datetime import datetime
 from flask import render_template, redirect, url_for, request, flash, jsonify
 from flask_login import login_required, current_user
 from app.admin import admin
+from app.decorators import admin_required, approver_required
 from app.models import User, Role, Department, Document, DocumentArchive, ActivityLog, Permission, RolePermission
 from app import db, bcrypt
 from sqlalchemy import desc, or_
@@ -20,11 +21,8 @@ def log_activity(user_id, action, target_type, target_id, details=None, ip_addre
 
 @admin.route('/')
 @login_required
+@approver_required
 def index():
-    if not (current_user.role and current_user.role.name in ['admin', 'approver']):
-        flash('您没有权限访问管理后台', 'danger')
-        return redirect(url_for('main.index'))
-    
     total_users = User.query.count()
     active_users = User.query.filter_by(is_active=True).count()
     total_documents = Document.query.filter_by(status='active').count()
@@ -41,11 +39,8 @@ def index():
 
 @admin.route('/users')
 @login_required
+@approver_required
 def users():
-    if not (current_user.role and current_user.role.name in ['admin', 'approver']):
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('main.index'))
-    
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 20, type=int)
     search = request.args.get('search', '').strip()
@@ -91,11 +86,8 @@ def users():
 
 @admin.route('/users/create', methods=['GET', 'POST'])
 @login_required
+@admin_required
 def create_user():
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限创建用户', 'danger')
-        return redirect(url_for('admin.users'))
-    
     departments = Department.query.all()
     roles = Role.query.all()
     
@@ -153,12 +145,9 @@ def create_user():
 
 @admin.route('/users/<int:user_id>/edit', methods=['GET', 'POST'])
 @login_required
+@admin_required
 def edit_user(user_id):
     user = User.query.get_or_404(user_id)
-    
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限编辑用户', 'danger')
-        return redirect(url_for('admin.users'))
     
     departments = Department.query.all()
     roles = Role.query.all()
@@ -197,12 +186,9 @@ def edit_user(user_id):
 
 @admin.route('/users/<int:user_id>/toggle_active', methods=['POST'])
 @login_required
+@admin_required
 def toggle_user_active(user_id):
     user = User.query.get_or_404(user_id)
-    
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限执行此操作', 'danger')
-        return redirect(url_for('admin.users'))
     
     if user.id == current_user.id:
         flash('不能禁用自己的账户', 'danger')
@@ -225,21 +211,15 @@ def toggle_user_active(user_id):
 
 @admin.route('/departments')
 @login_required
+@approver_required
 def departments():
-    if not (current_user.role and current_user.role.name in ['admin', 'approver']):
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('main.index'))
-    
     departments = Department.query.order_by(Department.name).all()
     return render_template('admin/departments.html', departments=departments)
 
 @admin.route('/departments/create', methods=['GET', 'POST'])
 @login_required
+@admin_required
 def create_department():
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限创建部门', 'danger')
-        return redirect(url_for('admin.departments'))
-    
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
         description = request.form.get('description', '').strip()
@@ -272,12 +252,9 @@ def create_department():
 
 @admin.route('/departments/<int:department_id>/edit', methods=['GET', 'POST'])
 @login_required
+@admin_required
 def edit_department(department_id):
     department = Department.query.get_or_404(department_id)
-    
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限编辑部门', 'danger')
-        return redirect(url_for('admin.departments'))
     
     if request.method == 'POST':
         name = request.form.get('name', department.name).strip()
@@ -312,21 +289,15 @@ def edit_department(department_id):
 
 @admin.route('/roles')
 @login_required
+@admin_required
 def roles():
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('main.index'))
-    
     roles = Role.query.all()
     return render_template('admin/roles.html', roles=roles)
 
 @admin.route('/roles/<int:role_id>')
 @login_required
+@admin_required
 def role_detail(role_id):
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('main.index'))
-    
     role = Role.query.get_or_404(role_id)
     all_permissions = Permission.query.all()
     role_permission_ids = [rp.permission_id for rp in role.permissions]
@@ -338,11 +309,8 @@ def role_detail(role_id):
 
 @admin.route('/roles/<int:role_id>/permissions', methods=['POST'])
 @login_required
+@admin_required
 def update_role_permissions(role_id):
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限执行此操作', 'danger')
-        return redirect(url_for('admin.roles'))
-    
     role = Role.query.get_or_404(role_id)
     
     RolePermission.query.filter_by(role_id=role_id).delete()
@@ -368,11 +336,8 @@ def update_role_permissions(role_id):
 
 @admin.route('/documents')
 @login_required
+@approver_required
 def documents():
-    if not (current_user.role and current_user.role.name in ['admin', 'approver']):
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('main.index'))
-    
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 20, type=int)
     status = request.args.get('status', 'active')
@@ -399,11 +364,8 @@ def documents():
 
 @admin.route('/documents/<int:document_id>/archive', methods=['POST'])
 @login_required
+@approver_required
 def archive_document(document_id):
-    if not (current_user.role and current_user.role.name in ['admin', 'approver']):
-        flash('您没有权限执行此操作', 'danger')
-        return redirect(url_for('admin.documents'))
-    
     document = Document.query.get_or_404(document_id)
     
     if document.status == 'archived':
@@ -436,11 +398,8 @@ def archive_document(document_id):
 
 @admin.route('/documents/<int:document_id>/unarchive', methods=['POST'])
 @login_required
+@approver_required
 def unarchive_document(document_id):
-    if not (current_user.role and current_user.role.name in ['admin', 'approver']):
-        flash('您没有权限执行此操作', 'danger')
-        return redirect(url_for('admin.documents'))
-    
     document = Document.query.get_or_404(document_id)
     
     if document.status != 'archived':
@@ -464,11 +423,8 @@ def unarchive_document(document_id):
 
 @admin.route('/logs')
 @login_required
+@admin_required
 def logs():
-    if not (current_user.role and current_user.role.name == 'admin'):
-        flash('您没有权限访问此页面', 'danger')
-        return redirect(url_for('main.index'))
-    
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 50, type=int)
     user_id = request.args.get('user_id', type=int)

@@ -1,9 +1,9 @@
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
-from flask_login import LoginManager
+from flask_login import LoginManager, current_user
 from flask_bcrypt import Bcrypt
-from flask_principal import Principal, Permission, RoleNeed
+from flask_principal import Principal, Permission, RoleNeed, UserNeed, identity_loaded
 from config import config
 
 db = SQLAlchemy()
@@ -46,6 +46,17 @@ def create_app(config_name='default'):
     from .admin import admin as admin_blueprint
     app.register_blueprint(admin_blueprint, url_prefix='/admin')
     
+    from .context_processors import inject_permissions
+    app.context_processor(inject_permissions)
+    
     return app
+
+@identity_loaded.connect
+def on_identity_loaded(sender, identity):
+    if hasattr(current_user, 'id'):
+        identity.provides.add(UserNeed(current_user.id))
+    
+    if hasattr(current_user, 'role') and current_user.role:
+        identity.provides.add(RoleNeed(current_user.role.name))
 
 from app import models
