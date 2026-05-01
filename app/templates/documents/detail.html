@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}{{ document.title }} - 企业文档管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.list') }}">文档列表</a></li>
+                    <li class="breadcrumb-item active">{{ document.title }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h5 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-file-earmark-{{ document.file_type if document.file_type in ['pdf', 'word', 'excel', 'ppt', 'image', 'text'] else 'text' }} me-2"></i>
+                        {{ document.title }}
+                    </h5>
+                    <div class="btn-group">
+                        {% if document.can_edit(current_user) %}
+                        <a href="{{ url_for('documents.edit', document_id=document.id) }}" class="btn btn-outline-warning btn-sm">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('documents.preview', document_id=document.id) }}" class="btn btn-outline-info btn-sm" target="_blank">
+                            <i class="bi bi-eye"></i> 在线预览
+                        </a>
+                        <a href="{{ url_for('documents.download', document_id=document.id) }}" class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-download"></i> 下载
+                        </a>
+                        <a href="{{ url_for('borrow.create', document_id=document.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-handbag"></i> 借阅申请
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if document.description %}
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-2">文档描述</h6>
+                        <p class="card-text">{{ document.description }}</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tbody>
+                                    <tr>
+                                        <th scope="row" class="text-muted">文件名称</th>
+                                        <td>{{ document.file_name }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="text-muted">文件类型</th>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ document.file_type|upper }}</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="text-muted">文件大小</th>
+                                        <td>{{ document.file_size|filesizeformat }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="text-muted">当前版本</th>
+                                        <td>v{{ document.current_version }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tbody>
+                                    <tr>
+                                        <th scope="row" class="text-muted">所属分类</th>
+                                        <td>{{ document.category.name if document.category else '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="text-muted">所属部门</th>
+                                        <td>{{ document.department.name if document.department else '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="text-muted">上传者</th>
+                                        <td>{{ document.owner.full_name or document.owner.username }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="text-muted">上传时间</th>
+                                        <td>{{ document.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="text-primary">{{ document.view_count }}</h4>
+                                    <p class="text-muted mb-0">浏览次数</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="text-success">{{ document.download_count }}</h4>
+                                    <p class="text-muted mb-0">下载次数</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="text-info">{{ versions|length }}</h4>
+                                    <p class="text-muted mb-0">版本数量</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if tags %}
+                    <div class="mt-4">
+                        <h6 class="text-muted mb-2">标签</h6>
+                        {% for tag in tags %}
+                        <span class="badge bg-secondary me-1">{{ tag.name }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h5 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-clock-history"></i> 版本历史
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if versions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>版本号</th>
+                                    <th>文件大小</th>
+                                    <th>更新说明</th>
+                                    <th>上传者</th>
+                                    <th>上传时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for version in versions %}
+                                <tr>
+                                    <td>
+                                        <span class="badge {% if version.version_number == document.current_version %}bg-success{% else %}bg-secondary{% endif %}">
+                                            v{{ version.version_number }}
+                                            {% if version.version_number == document.current_version %}
+                                            (当前)
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ version.file_size|filesizeformat }}</td>
+                                    <td>{{ version.change_description or '-' }}</td>
+                                    <td>{{ version.uploader.full_name or version.uploader.username if version.uploader else '-' }}</td>
+                                    <td>{{ version.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('documents.download_version', document_id=document.id, version_id=version.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            下载
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted">暂无版本记录</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            {% if document.can_edit(current_user) %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-cloud-upload"></i> 上传新版本
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('documents.new_version', document_id=document.id) }}" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="new_version_file" class="form-label">选择文件</label>
+                            <input type="file" class="form-control" id="new_version_file" name="file" required>
+                            <small class="text-muted">支持的格式: PDF, Word, Excel, PPT, 图片, 文本文件</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="change_description" class="form-label">更新说明</label>
+                            <textarea class="form-control" id="change_description" name="change_description" 
+                                      rows="3" placeholder="请描述本次更新内容..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-upload"></i> 上传新版本
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-info-circle"></i> 文档状态
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            公开状态
+                            {% if document.is_public %}
+                            <span class="badge bg-success">公开</span>
+                            {% else %}
+                            <span class="badge bg-secondary">私有</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            文档状态
+                            {% if document.status == 'active' %}
+                            <span class="badge bg-success">正常</span>
+                            {% elif document.status == 'archived' %}
+                            <span class="badge bg-warning">已归档</span>
+                            {% elif document.status == 'deleted' %}
+                            <span class="badge bg-danger">已删除</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            最后更新
+                            <span class="text-muted">{{ document.updated_at.strftime('%Y-%m-%d %H:%M') if document.updated_at else '-' }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
