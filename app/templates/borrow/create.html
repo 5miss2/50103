@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}借阅申请 - 企业文档管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.list') }}">文档列表</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.title }}</a></li>
+                    <li class="breadcrumb-item active">借阅申请</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h5 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-handbag"></i> 借阅申请
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="text-muted mb-2">文档信息</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <strong>文档名称：</strong>{{ document.title }}
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>文件类型：</strong>
+                                        <span class="badge bg-secondary">{{ document.file_type|upper }}</span>
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>文件大小：</strong>{{ document.file_size|filesizeformat }}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <strong>上传者：</strong>{{ document.owner.full_name or document.owner.username }}
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>当前版本：</strong>v{{ document.current_version }}
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>上传时间：</strong>{{ document.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('borrow.create', document_id=document.id) }}">
+                        <div class="mb-3">
+                            <label for="purpose" class="form-label">借阅目的 *</label>
+                            <textarea class="form-control" id="purpose" name="purpose" 
+                                      rows="4" placeholder="请详细描述借阅目的..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="borrow_type" class="form-label">借阅类型 *</label>
+                            <select class="form-select" id="borrow_type" name="borrow_type" required>
+                                <option value="view">仅查看</option>
+                                <option value="download">下载</option>
+                                <option value="edit">编辑</option>
+                            </select>
+                            <div class="form-text">
+                                <strong>仅查看：</strong>仅可在线预览文档<br>
+                                <strong>下载：</strong>可预览和下载文档<br>
+                                <strong>编辑：</strong>可预览、下载和编辑文档
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="start_date" class="form-label">开始日期</label>
+                                <input type="date" class="form-control" id="start_date" name="start_date">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="end_date" class="form-label">结束日期</label>
+                                <input type="date" class="form-control" id="end_date" name="end_date">
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info" role="alert">
+                            <i class="bi bi-info-circle"></i> 借阅申请提交后，需要审批人审批通过后方可生效。
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-send"></i> 提交申请
+                            </button>
+                            <a href="{{ url_for('documents.detail', document_id=document.id) }}" 
+                               class="btn btn-outline-secondary">
+                                取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var today = new Date().toISOString().split('T')[0];
+        document.getElementById('start_date').value = today;
+        
+        var nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        document.getElementById('end_date').value = nextWeek.toISOString().split('T')[0];
+    });
+</script>
+{% endblock %}
+{% endblock %}
